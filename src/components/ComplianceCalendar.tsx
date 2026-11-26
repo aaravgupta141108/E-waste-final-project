@@ -47,6 +47,7 @@ export const ComplianceCalendar: React.FC<ComplianceCalendarProps> = ({
   const [formChannel, setFormChannel] = useState<ComplianceDeadlineReminder['notificationChannel']>('In-App & Push');
   const [formOfficer, setFormOfficer] = useState('Priya Iyer (CPCB)');
   const [formNotes, setFormNotes] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -78,9 +79,10 @@ export const ComplianceCalendar: React.FC<ComplianceCalendarProps> = ({
   const handleCreateReminder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) {
-      alert('Please enter a reminder title');
+      setFormError('Please enter a reminder title.');
       return;
     }
+    setFormError(null);
 
     const newRem: ComplianceDeadlineReminder = {
       id: `REM-${Date.now().toString().slice(-6)}`,
@@ -382,6 +384,11 @@ export const ComplianceCalendar: React.FC<ComplianceCalendarProps> = ({
             </div>
 
             <form onSubmit={handleCreateReminder} className="space-y-3 text-xs">
+              {formError && (
+                <div role="alert" className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-[11px] font-medium">
+                  {formError}
+                </div>
+              )}
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">
                   Reminder Title *
@@ -391,7 +398,10 @@ export const ComplianceCalendar: React.FC<ComplianceCalendarProps> = ({
                   required
                   placeholder="e.g. Q3 MoEFCC E-Waste Return & Mass Balance Reconciliation"
                   value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
+                  onChange={(e) => {
+                    setFormTitle(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500"
                 />
               </div>

@@ -162,7 +162,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Printable QR Asset Tag (Physical Label)</span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-bold font-mono">
+              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold font-mono">
                 Label
               </span>
             </button>

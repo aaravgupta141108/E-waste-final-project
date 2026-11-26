@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Factory,
   CheckCircle2,
@@ -14,9 +14,13 @@ import {
   Award,
   Layers,
   ArrowRight,
-  Plus
+  Plus,
+  Smartphone,
+  X
 } from 'lucide-react';
 import { DeviceItem, MaterialYield, OperatorIntervention, UserProfile } from '../types';
+import { ImeiDeviceLookupCard } from '../components/ImeiDeviceLookupCard';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 interface FactoryConsoleViewProps {
   devices: DeviceItem[];
@@ -31,6 +35,8 @@ export const FactoryConsoleView: React.FC<FactoryConsoleViewProps> = ({
   onUpdateDeviceStatus,
   onAddOperatorIntervention
 }) => {
+  useScrollToTop();
+  const [factoryTab, setFactoryTab] = useState<'demanufacturing' | 'imei_terminal'>('demanufacturing');
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>(devices[1]?.id || devices[0]?.id || '');
   const [factoryMeasuredWeight, setFactoryMeasuredWeight] = useState<string>('1.67');
   const [flagReasonText, setFlagReasonText] = useState('');
@@ -53,6 +59,22 @@ export const FactoryConsoleView: React.FC<FactoryConsoleViewProps> = ({
   const [yieldResidue, setYieldResidue] = useState('12.5');
 
   const selectedDevice = devices.find((d) => d.id === selectedDeviceId) || devices[0];
+
+  const [factoryToast, setFactoryToast] = useState<{ message: string; tone: 'success' | 'warning' } | null>(null);
+  const showFactoryToast = (message: string, tone: 'success' | 'warning' = 'success') => {
+    setFactoryToast({ message, tone });
+    setTimeout(() => {
+      setFactoryToast((prev) => (prev?.message === message ? null : prev));
+    }, 5500);
+  };
+
+  useEffect(() => {
+    if (selectedDevice) {
+      setFactoryMeasuredWeight(
+        (selectedDevice.factoryWeightKg ?? selectedDevice.intakeWeightKg).toString()
+      );
+    }
+  }, [selectedDevice?.id]);
 
   // Weight check calculation
   const intakeWeight = selectedDevice ? selectedDevice.intakeWeightKg : 0;
@@ -81,7 +103,7 @@ export const FactoryConsoleView: React.FC<FactoryConsoleViewProps> = ({
 
     onAddOperatorIntervention(selectedDevice.id, newIntervention);
     setInterventionNotes('');
-    alert('Real-time Operator Intervention logged into immutable demanufacturing journal.');
+    showFactoryToast('Real-time Operator Intervention logged into immutable demanufacturing journal.');
   };
 
   // Flag device
@@ -92,21 +114,21 @@ export const FactoryConsoleView: React.FC<FactoryConsoleViewProps> = ({
       flagNotes: `Flagged by Factory Engineer ${currentUser.name}. Recycling halted pending Master Admin review.`
     });
     setShowFlagModal(false);
-    alert('Device marked FLAGGED. Escalated to statutory admin queue.');
+    showFactoryToast('Device marked FLAGGED and escalated to statutory Master Admin queue.', 'warning');
   };
 
   // Accept checks
   const handleAcceptDevice = () => {
     if (!selectedDevice) return;
     if (isWeightDiscrepancy) {
-      alert('Automatic Safety Alert: Weight discrepancy exceeds 10% threshold. You must flag this unit.');
+      showFactoryToast('Automatic Safety Alert: Weight discrepancy exceeds 10% threshold. You must flag this unit.', 'warning');
       return;
     }
     onUpdateDeviceStatus(selectedDevice.id, 'ACCEPTED', {
       factoryWeightKg: measuredWeight,
       weightDiscrepancyPct: diffPct
     });
-    alert('Authenticity and weight checks confirmed! Device routed to physical demanufacturing.');
+    showFactoryToast('Authenticity and weight checks confirmed! Device routed to physical demanufacturing.');
   };
 
   // Finalize Recycling & Certify
@@ -134,7 +156,7 @@ export const FactoryConsoleView: React.FC<FactoryConsoleViewProps> = ({
       recyclerName: 'EcoRecycle Apex Solutions India Ltd.'
     });
 
-    alert(`Demanufacturing complete! Certificate #${certId} generated and registered with CPCB portal.`);
+    showFactoryToast(`Demanufacturing complete! Certificate #${certId} generated and registered with CPCB portal.`);
   };
 
   return (
@@ -168,7 +190,63 @@ export const FactoryConsoleView: React.FC<FactoryConsoleViewProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* In-App Factory Toast Notification */}
+      {factoryToast && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs animate-in fade-in ${
+            factoryToast.tone === 'warning'
+              ? 'bg-amber-950/70 border-amber-500/40 text-amber-200'
+              : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {factoryToast.tone === 'warning' ? (
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            )}
+            <span className="font-medium">{factoryToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFactoryToast(null)}
+            className="text-slate-400 hover:text-white p-1"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Factory Console Navigation Tabs */}
+      <div className="flex border-b border-slate-800 gap-2 overflow-x-auto no-scrollbar">
+        <button
+          onClick={() => setFactoryTab('demanufacturing')}
+          className={`pb-3 px-4 text-xs font-semibold flex items-center gap-2 border-b-2 transition shrink-0 ${
+            factoryTab === 'demanufacturing'
+              ? 'border-cyan-500 text-cyan-400'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Factory className="w-4 h-4" />
+          <span>Demanufacturing &amp; Material Refinery Line</span>
+        </button>
+        <button
+          onClick={() => setFactoryTab('imei_terminal')}
+          className={`pb-3 px-4 text-xs font-semibold flex items-center gap-2 border-b-2 transition shrink-0 ${
+            factoryTab === 'imei_terminal'
+              ? 'border-cyan-500 text-cyan-400'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Smartphone className="w-4 h-4 text-cyan-400" />
+          <span>Statutory IMEI &amp; Material Yield Terminal</span>
+        </button>
+      </div>
+
+      {factoryTab === 'demanufacturing' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Device Transit Queue */}
         <div className="lg:col-span-4 space-y-3">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
@@ -469,6 +547,19 @@ export const FactoryConsoleView: React.FC<FactoryConsoleViewProps> = ({
           </div>
         )}
       </div>
+      ) : (
+        <div className="space-y-4">
+          <ImeiDeviceLookupCard
+            devices={devices}
+            onOpenDeviceDetail={(dev) => {
+              setSelectedDeviceId(dev.id);
+              setFactoryTab('demanufacturing');
+            }}
+            title="Factory Demanufacturing & Material Recovery IMEI Terminal"
+            subtitle="Query any device by 15-digit IMEI to verify CEIR theft clearance, tare scale calibrated dispatch weight, and forecast critical precious metal and hazardous material extraction yields."
+          />
+        </div>
+      )}
 
       {/* Flag Modal */}
       {showFlagModal && (

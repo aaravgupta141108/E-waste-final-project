@@ -24,7 +24,9 @@ import {
   Layers,
   Building2,
   MapPin,
-  FileText
+  FileText,
+  Smartphone,
+  X
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -42,6 +44,8 @@ import {
 } from 'recharts';
 import { DeviceItem, UserProfile } from '../types';
 import { NATIONAL_STATS, RATE_TABLE } from '../data/mockData';
+import { ImeiDeviceLookupCard } from '../components/ImeiDeviceLookupCard';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 interface AdminMasterConsoleViewProps {
   currentUser: UserProfile;
@@ -177,7 +181,8 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
   devices,
   onResolveFlag
 }) => {
-  const [activeAdminTab, setActiveAdminTab] = useState<'predictive_analytics' | 'governance_thresholds'>('predictive_analytics');
+  useScrollToTop();
+  const [activeAdminTab, setActiveAdminTab] = useState<'predictive_analytics' | 'governance_thresholds' | 'imei_terminal'>('predictive_analytics');
   const [forecastHorizon, setForecastHorizon] = useState<'30d' | '60d' | '90d'>('30d');
   const [selectedHub, setSelectedHub] = useState<HubForecast>(REGIONAL_HUB_FORECASTS[0]);
 
@@ -190,6 +195,15 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
   const [resolutionNote, setResolutionNote] = useState('');
   const [isSaved, setIsSaved] = useState(false);
   const [balancingFleetDispatched, setBalancingFleetDispatched] = useState<string | null>(null);
+  const [adminToast, setAdminToast] = useState<{ message: string; tone: 'success' | 'warning' } | null>(null);
+  const [boostedHubs, setBoostedHubs] = useState<Record<string, boolean>>({});
+
+  const showAdminToast = (message: string, tone: 'success' | 'warning' = 'success') => {
+    setAdminToast({ message, tone });
+    setTimeout(() => {
+      setAdminToast((prev) => (prev?.message === message ? null : prev));
+    }, 5500);
+  };
 
   const flaggedDevices = devices.filter((d) => d.status === 'FLAGGED' || d.status === 'HOLD');
 
@@ -201,18 +215,44 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
 
   const handleConfirmResolve = (deviceId: string) => {
     if (!resolutionNote.trim()) {
-      alert('Statutory Rule: You must enter an administrative resolution note.');
+      showAdminToast('Statutory Rule: Please enter an administrative resolution note before approving.', 'warning');
       return;
     }
     onResolveFlag(deviceId, resolutionNote);
     setSelectedFlaggedId('');
     setResolutionNote('');
-    alert('Discrepancy resolved by Master Admin. Device returned to processing line.');
+    showAdminToast('Discrepancy resolved by Master Admin. Device returned to processing line.');
   };
 
   const handleDispatchBalancingFleet = (hub: HubForecast) => {
     setBalancingFleetDispatched(hub.hubId);
     setTimeout(() => setBalancingFleetDispatched(null), 4000);
+  };
+
+  const handleExportHubAdvisory = (hub: HubForecast) => {
+    const advisory = {
+      generatedAt: new Date().toISOString(),
+      authority: 'MoEFCC Apex Control • Bharat E-Waste Hub',
+      forecastHorizon,
+      hub,
+      tariffBoostApplied: Boolean(boostedHubs[hub.hubId]),
+      governanceThresholds: {
+        weightThresholdPct: Number(weightThresholdPct),
+        weightThresholdGrams: Number(weightThresholdGrams),
+        dailyPayoutCapInr: Number(dailyPayoutCap),
+        storageAlertDays: Number(storageAlertDays)
+      }
+    };
+    const blob = new Blob([JSON.stringify(advisory, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `MoEFCC_Advisory_${hub.hubId}_${forecastHorizon}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showAdminToast(`MoEFCC Advisory Dossier exported for ${hub.name} (${forecastHorizon.toUpperCase()} horizon).`);
   };
 
   // Helper for dynamic bar chart fill
@@ -258,6 +298,35 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
         </div>
       </div>
 
+      {/* In-App Admin Toast Banner */}
+      {adminToast && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs animate-in fade-in ${
+            adminToast.tone === 'warning'
+              ? 'bg-amber-950/70 border-amber-500/40 text-amber-200'
+              : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {adminToast.tone === 'warning' ? (
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            )}
+            <span className="font-medium">{adminToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAdminToast(null)}
+            className="text-slate-400 hover:text-white p-1"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Admin Mode Switcher Tabs */}
       <div className="flex border-b border-slate-800 overflow-x-auto no-scrollbar">
         <button
@@ -270,7 +339,7 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
         >
           <TrendingUp className="w-4 h-4" />
           <span>Predictive Hub Inventory &amp; Surge Forecast Dashboard</span>
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">
             ML Engine
           </span>
         </button>
@@ -284,6 +353,17 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
         >
           <Settings className="w-4 h-4" />
           <span>System Governance Thresholds &amp; Discrepancy Queue ({flaggedDevices.length})</span>
+        </button>
+        <button
+          onClick={() => setActiveAdminTab('imei_terminal')}
+          className={`pb-3 px-4 text-xs font-semibold flex items-center gap-2 border-b-2 transition shrink-0 ${
+            activeAdminTab === 'imei_terminal'
+              ? 'border-rose-500 text-rose-400'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Smartphone className="w-4 h-4 text-rose-400" />
+          <span>Statutory IMEI Dossier Terminal</span>
         </button>
       </div>
 
@@ -648,16 +728,28 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
 
                 {selectedHub.status === 'CAPACITY_GAP' && (
                   <button
-                    onClick={() => alert(`Dynamic Buyback Tariff raised +15% for ${selectedHub.name} to stimulate citizen intake!`)}
-                    className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow"
+                    onClick={() => {
+                      setBoostedHubs((prev) => ({ ...prev, [selectedHub.hubId]: true }));
+                      showAdminToast(`Dynamic Buyback Tariff raised +15% for ${selectedHub.name} to stimulate citizen intake!`);
+                    }}
+                    disabled={Boolean(boostedHubs[selectedHub.hubId])}
+                    className={`w-full py-2.5 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 shadow ${
+                      boostedHubs[selectedHub.hubId]
+                        ? 'bg-emerald-900/60 border border-emerald-500/40 text-emerald-300 cursor-default'
+                        : 'bg-purple-600 hover:bg-purple-500 text-white'
+                    }`}
                   >
                     <Zap className="w-4 h-4" />
-                    <span>Boost Regional Dynamic Buyback Tariff (+15%)</span>
+                    <span>
+                      {boostedHubs[selectedHub.hubId]
+                        ? 'Dynamic Buyback Tariff Boost Active (+15%)'
+                        : 'Boost Regional Dynamic Buyback Tariff (+15%)'}
+                    </span>
                   </button>
                 )}
 
                 <button
-                  onClick={() => alert(`MoEFCC Advisory Dossier exported for ${selectedHub.name}!`)}
+                  onClick={() => handleExportHubAdvisory(selectedHub)}
                   className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition flex items-center justify-center gap-1.5"
                 >
                   <FileText className="w-3.5 h-3.5" />
@@ -853,6 +945,17 @@ export const AdminMasterConsoleView: React.FC<AdminMasterConsoleViewProps> = ({
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* TAB 3: STATUTORY SANCHAR SAATHI & DEVICE DOSSIER TERMINAL */}
+      {activeAdminTab === 'imei_terminal' && (
+        <div className="space-y-4">
+          <ImeiDeviceLookupCard
+            devices={devices}
+            title="Apex Regulatory IMEI &amp; Device Lifecycle Terminal"
+            subtitle="Central administrative oversight of Sanchar Saathi CEIR status, lost/stolen police FIR blacklists, NIST SP 800-88 cryptographic purges, and regional consignment yields."
+          />
         </div>
       )}
     </div>

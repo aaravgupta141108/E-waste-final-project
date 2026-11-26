@@ -45,6 +45,7 @@ import L from 'leaflet';
 import { FLEET_TRUCKS } from '../data/mockData';
 import { DeviceItem, FleetTruck } from '../types';
 import { FleetRegulatoryReportModal } from '../components/FleetRegulatoryReportModal';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 // Fix Leaflet default icon paths in bundler environments to prevent 404s
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -755,6 +756,7 @@ export const TrackingFleetGISView: React.FC<TrackingFleetGISViewProps> = React.m
   devices = [],
   onSelectDevice
 }) => {
+  useScrollToTop();
   // Read CARTO API key from env with default fallback to user's provided key
   const cartoApiKey =
     (import.meta as any).env?.VITE_CARTO_API_KEY ||
@@ -1666,7 +1668,7 @@ export const TrackingFleetGISView: React.FC<TrackingFleetGISViewProps> = React.m
                 >
                   <Layers className="w-3 h-3 text-cyan-400" />
                   <span>Layers</span>
-                  <span className="px-1 py-0.2 rounded-full bg-cyan-950 border border-cyan-800 text-[8px] font-mono text-cyan-300">
+                  <span className="px-1 py-0.5 rounded-full bg-cyan-950 border border-cyan-800 text-[8px] font-mono text-cyan-300">
                     {activeLayerCount}/3
                   </span>
                 </button>
@@ -2111,7 +2113,7 @@ export const TrackingFleetGISView: React.FC<TrackingFleetGISViewProps> = React.m
                     <span className={`text-[10px] font-bold font-sans ${isSelected ? 'text-white' : 'text-slate-400'}`}>
                       {hotspot.dayLabel}
                     </span>
-                    <span className={`text-[8px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
+                    <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-full ${
                       hotspot.urgency === 'Critical Surge'
                         ? 'bg-rose-950/80 text-rose-300 border border-rose-800/60'
                         : hotspot.urgency === 'High Demand'
@@ -2514,7 +2516,7 @@ export const TrackingFleetGISView: React.FC<TrackingFleetGISViewProps> = React.m
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-white">{trip.tripId}</span>
                       <span
-                        className={`text-[8px] px-1.5 py-0.2 rounded uppercase font-bold ${
+                        className={`text-[8px] px-1.5 py-0.5 rounded uppercase font-bold ${
                           idx === 0
                             ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                             : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'

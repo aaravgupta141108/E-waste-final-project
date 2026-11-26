@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Award, Trophy, Medal, Building, GraduationCap, MapPin, Sparkles, Filter, Leaf } from 'lucide-react';
 import { LEADERBOARD_DATA } from '../data/mockData';
 import { LeaderboardEntry } from '../types';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 export const LeaderboardView: React.FC = () => {
+  useScrollToTop();
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
   const filteredData = LEADERBOARD_DATA.filter(

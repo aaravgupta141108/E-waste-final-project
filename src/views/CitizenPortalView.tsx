@@ -43,6 +43,7 @@ import {
   Lock,
   RefreshCw,
   FileText,
+  BookOpen,
   X
 } from 'lucide-react';
 import { DeviceCategory, DeviceCondition, DeviceItem, UserProfile, WipeRecord } from '../types';
@@ -51,6 +52,10 @@ import { DeviceLifecycleTimeline } from '../components/DeviceLifecycleTimeline';
 import { Html5QrScannerModal } from '../components/Html5QrScannerModal';
 import { DeviceBarcodeScannerModal, ScannedDevicePayload } from '../components/DeviceBarcodeScannerModal';
 import { DevicePersonalPdfReportModal } from '../components/DevicePersonalPdfReportModal';
+import { CitizenRecyclingGuideDrawer } from '../components/CitizenRecyclingGuideDrawer';
+import { CarbonMilestoneCelebrationModal } from '../components/CarbonMilestoneCelebrationModal';
+import { ImeiDeviceLookupCard } from '../components/ImeiDeviceLookupCard';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 interface CitizenPortalViewProps {
   currentUser: UserProfile;
@@ -81,7 +86,8 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
   onOpenScanModal,
   initialScannedTag
 }) => {
-  const [activeTab, setActiveTab] = useState<'my_devices' | 'instant_valuation' | 'benefits_ledger' | 'rates_catalog'>(
+  useScrollToTop();
+  const [activeTab, setActiveTab] = useState<'my_devices' | 'instant_valuation' | 'benefits_ledger' | 'rates_catalog' | 'imei_dossier'>(
     initialScannedTag ? 'instant_valuation' : 'my_devices'
   );
   const [selectedDevice, setSelectedDevice] = useState<DeviceItem | null>(devices[0] || null);
@@ -96,6 +102,23 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
   const [isSanitizing, setIsSanitizing] = useState(false);
   const [isDispatching, setIsDispatching] = useState(false);
   const [liveGpsLock, setLiveGpsLock] = useState({ lat: 28.5355, lng: 77.391, accuracy: 8.5 });
+
+  // Citizen's Recycling Guide Side Drawer state
+  const [isGuideDrawerOpen, setIsGuideDrawerOpen] = useState(false);
+  const [guideInitialTopic, setGuideInitialTopic] = useState<'batteries' | 'data' | 'packaging' | 'checklist'>('batteries');
+
+  // Carbon Milestone Celebration Animation Modal state
+  const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState(false);
+
+  // In-app toast notification & claimed rewards state (replaces window.alert)
+  const [citizenToast, setCitizenToast] = useState<{ message: string; tone: 'success' | 'warning' } | null>(null);
+  const [claimedRewards, setClaimedRewards] = useState<Record<string, string>>({});
+  const showCitizenToast = (message: string, tone: 'success' | 'warning' = 'success') => {
+    setCitizenToast({ message, tone });
+    setTimeout(() => {
+      setCitizenToast((prev) => (prev?.message === message ? null : prev));
+    }, 6000);
+  };
 
   // Sync selectedDevice when devices change (e.g. newly registered device)
   React.useEffect(() => {
@@ -228,7 +251,7 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
   const handleCreateDeviceWithValuation = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formDeclaration) {
-      alert('Please confirm ownership declaration under DPDP and E-Waste Rules.');
+      showCitizenToast('Please confirm the ownership declaration checkbox under DPDP Act 2023 and E-Waste Rules before registering.', 'warning');
       return;
     }
 
@@ -545,14 +568,25 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
               <span className="text-[9px] text-slate-500">Redeemable Rewards</span>
             </div>
 
-            <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 min-w-[120px]">
-              <span className="text-[10px] font-sans text-slate-400 block uppercase">CO₂ Avoided</span>
+            <button
+              type="button"
+              onClick={() => setIsMilestoneModalOpen(true)}
+              className="bg-slate-950/80 hover:bg-slate-900/90 p-3 rounded-xl border border-slate-800/80 hover:border-cyan-500/50 min-w-[125px] text-left transition group shadow-sm"
+              title="Click to view Carbon Milestone Celebration & Environmental Equivalency Certificate"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-sans text-slate-400 block uppercase">CO₂ Avoided</span>
+                <Sparkles className="w-3 h-3 text-cyan-400 group-hover:scale-125 transition-transform" />
+              </div>
               <div className="text-lg font-bold text-cyan-400 font-mono tabular-nums flex items-center gap-1">
                 <Leaf className="w-4 h-4" />
                 {userCo2Saved.toFixed(1)} kg
               </div>
-              <span className="text-[9px] text-slate-500">Form-6 Certified</span>
-            </div>
+              <div className="flex items-center justify-between text-[9px]">
+                <span className="text-slate-500">Form-6 Certified</span>
+                <span className="text-cyan-400 font-medium group-hover:underline">Milestones ›</span>
+              </div>
+            </button>
 
             <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 min-w-[120px]">
               <span className="text-[10px] font-sans text-slate-400 block uppercase">Total Payout</span>
@@ -563,8 +597,25 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
               <span className="text-[9px] text-emerald-400">Direct to UPI</span>
             </div>
 
-            {/* Quick Camera QR Scanner Trigger with Interactive How-to Tooltip/Overlay */}
+            {/* Action Buttons: Recycling Guide + Camera QR Scanner + Why Scan Tooltip */}
             <div className="relative shrink-0 flex items-center gap-1.5">
+              {/* Citizen's Recycling Guide Drawer Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setGuideInitialTopic('batteries');
+                  setIsGuideDrawerOpen(true);
+                }}
+                className="h-[48px] px-3.5 rounded-xl bg-gradient-to-r from-teal-950/80 to-slate-900 hover:from-teal-900 hover:to-slate-800 border border-teal-500/40 text-teal-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition shadow-sm group focus-visible:ring-2 focus-visible:ring-teal-400"
+                title="Citizen's Recycling Guide: battery safety, data-clearing tutorials, and preparation checklist"
+              >
+                <div className="flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-teal-400 group-hover:scale-110 transition-transform" />
+                  <span className="text-xs font-bold whitespace-nowrap">Recycling Guide</span>
+                </div>
+                <span className="text-[9px] text-teal-400/80 font-normal">Battery &amp; Data Prep</span>
+              </button>
+
               <button
                 onClick={() => setIsHtml5ScannerOpen(true)}
                 className="px-4 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-950/50 flex flex-col items-center justify-center gap-1 transition shrink-0 group focus-visible:ring-2 focus-visible:ring-emerald-400"
@@ -682,6 +733,35 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
         </div>
       </div>
 
+      {/* In-App Citizen Toast Banner */}
+      {citizenToast && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs animate-in fade-in ${
+            citizenToast.tone === 'warning'
+              ? 'bg-amber-950/70 border-amber-500/40 text-amber-200'
+              : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {citizenToast.tone === 'warning' ? (
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            )}
+            <span className="font-medium">{citizenToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCitizenToast(null)}
+            className="text-slate-400 hover:text-white p-1"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Navigation Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 gap-2">
         <div className="flex overflow-x-auto no-scrollbar">
@@ -728,6 +808,17 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
           >
             <IndianRupee className="w-4 h-4" />
             <span>National Price Catalog</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('imei_dossier')}
+            className={`pb-3 px-4 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition ${
+              activeTab === 'imei_dossier'
+                ? 'border-emerald-500 text-emerald-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Smartphone className="w-4 h-4 text-cyan-400" />
+            <span>Verify Device by IMEI</span>
           </button>
         </div>
 
@@ -1493,7 +1584,7 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
                   </div>
                   <input
                     type="text"
-                    placeholder="e.g. 864920048192837 (or auto-filled via camera)"
+                    placeholder="e.g. 864920048192839 (or auto-filled via camera)"
                     value={formImei}
                     onChange={(e) => setFormImei(e.target.value)}
                     maxLength={15}
@@ -1746,12 +1837,22 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
                 </span>
                 <h4 className="font-bold text-white">Delhi Metro / RRTS Rebate</h4>
                 <p className="text-slate-400 text-[11px]">₹250 direct smart card recharge for green transit commuters.</p>
-                <button
-                  onClick={() => alert('Voucher claimed! Token sent via SMS to ' + currentUser.mobile)}
-                  className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
-                >
-                  Claim Voucher
-                </button>
+                {claimedRewards.metro ? (
+                  <div className="w-full py-1.5 px-2 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono text-center font-bold">
+                    ✓ Code: {claimedRewards.metro}
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      const code = 'DMRC-GREEN-250';
+                      setClaimedRewards((prev) => ({ ...prev, metro: code }));
+                      showCitizenToast(`Voucher claimed (${code})! Token dispatched to ${currentUser.mobile}.`);
+                    }}
+                    className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                  >
+                    Claim Voucher
+                  </button>
+                )}
               </div>
 
               <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
@@ -1760,12 +1861,22 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
                 </span>
                 <h4 className="font-bold text-white">Electricity Bill Credit</h4>
                 <p className="text-slate-400 text-[11px]">₹400 credit applied to your registered DISCOM power account.</p>
-                <button
-                  onClick={() => alert('DISCOM rebate request submitted for next billing cycle!')}
-                  className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
-                >
-                  Apply to Bill
-                </button>
+                {claimedRewards.discom ? (
+                  <div className="w-full py-1.5 px-2 rounded-lg bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 text-[11px] font-mono text-center font-bold">
+                    ✓ Ref: {claimedRewards.discom}
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      const code = 'DISCOM-CR-400';
+                      setClaimedRewards((prev) => ({ ...prev, discom: code }));
+                      showCitizenToast(`DISCOM ₹400 rebate queued (${code}) for your next billing cycle!`);
+                    }}
+                    className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                  >
+                    Apply to Bill
+                  </button>
+                )}
               </div>
 
               <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
@@ -1774,12 +1885,22 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
                 </span>
                 <h4 className="font-bold text-white">Tata EV Fast Charge</h4>
                 <p className="text-slate-400 text-[11px]">Free 25 kWh fast charging session at public green charging hubs.</p>
-                <button
-                  onClick={() => alert('EV Charging PIN code generated: EV-TATA-2026!')}
-                  className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
-                >
-                  Claim Pass
-                </button>
+                {claimedRewards.ev ? (
+                  <div className="w-full py-1.5 px-2 rounded-lg bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[11px] font-mono text-center font-bold">
+                    ✓ PIN: {claimedRewards.ev}
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      const code = 'EV-TATA-2026';
+                      setClaimedRewards((prev) => ({ ...prev, ev: code }));
+                      showCitizenToast(`EV Charging PIN generated: ${code} (25 kWh free fast charge).`);
+                    }}
+                    className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                  >
+                    Claim Pass
+                  </button>
+                )}
               </div>
 
               <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
@@ -1788,12 +1909,22 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
                 </span>
                 <h4 className="font-bold text-white">Eco-Store Discount</h4>
                 <p className="text-slate-400 text-[11px]">₹800 flat voucher for certified refurbished laptops &amp; tablets.</p>
-                <button
-                  onClick={() => alert('Eco-Store Promo Code: CIRCULAR2026 active at checkout!')}
-                  className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
-                >
-                  Get Code
-                </button>
+                {claimedRewards.ecostore ? (
+                  <div className="w-full py-1.5 px-2 rounded-lg bg-purple-950/60 border border-purple-500/40 text-purple-300 text-[11px] font-mono text-center font-bold">
+                    ✓ Code: {claimedRewards.ecostore}
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      const code = 'CIRCULAR2026';
+                      setClaimedRewards((prev) => ({ ...prev, ecostore: code }));
+                      showCitizenToast(`Eco-Store Promo Code activated: ${code} (₹800 flat discount).`);
+                    }}
+                    className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                  >
+                    Get Code
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1841,6 +1972,21 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* TAB 5: STATUTORY IMEI & COMPLETE DEVICE DOSSIER */}
+      {activeTab === 'imei_dossier' && (
+        <div className="space-y-4">
+          <ImeiDeviceLookupCard
+            devices={devices}
+            onOpenDeviceDetail={(dev) => {
+              setSelectedDevice(dev);
+              setActiveTab('my_devices');
+            }}
+            title="Citizen IMEI Verification &amp; Complete Lifecycle Dossier"
+            subtitle="Check any device by its 15-digit IMEI number before consigning or check the entire status of your submitted unit. Verifies genuine TAC, police theft clearance, NIST data sanitization proof, and fair market buyback valuation."
+          />
         </div>
       )}
 
@@ -1999,6 +2145,21 @@ export const CitizenPortalView: React.FC<CitizenPortalViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Citizen's Recycling Guide Side Drawer */}
+      <CitizenRecyclingGuideDrawer
+        isOpen={isGuideDrawerOpen}
+        onClose={() => setIsGuideDrawerOpen(false)}
+        initialTopic={guideInitialTopic}
+      />
+
+      {/* Carbon Milestone Celebration Animation Modal */}
+      <CarbonMilestoneCelebrationModal
+        isOpen={isMilestoneModalOpen}
+        onClose={() => setIsMilestoneModalOpen(false)}
+        currentCo2Kg={userCo2Saved}
+        userName={currentUser.name}
+      />
     </div>
   );
 };

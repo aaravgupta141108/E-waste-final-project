@@ -558,7 +558,7 @@ export const AuditHistoryTimeline: React.FC<AuditHistoryTimelineProps> = ({
             }`}
           >
             <span>All Statuses</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full font-bold ${
               activeStatusFilter === 'ALL' ? 'bg-white/20 text-white' : 'bg-slate-800 text-purple-300'
             }`}>
               {statusCounts.ALL}
@@ -576,7 +576,7 @@ export const AuditHistoryTimeline: React.FC<AuditHistoryTimelineProps> = ({
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             <span>Pass</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full font-bold ${
               activeStatusFilter === 'Pass' ? 'bg-emerald-900 text-emerald-200' : 'bg-emerald-950 text-emerald-300'
             }`}>
               {statusCounts.Pass}
@@ -594,7 +594,7 @@ export const AuditHistoryTimeline: React.FC<AuditHistoryTimelineProps> = ({
           >
             <XCircle className="w-3.5 h-3.5 text-rose-400" />
             <span>Fail</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full font-bold ${
               activeStatusFilter === 'Fail' ? 'bg-rose-900 text-rose-200' : 'bg-rose-950 text-rose-300'
             }`}>
               {statusCounts.Fail}
@@ -612,7 +612,7 @@ export const AuditHistoryTimeline: React.FC<AuditHistoryTimelineProps> = ({
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
             <span>Flagged</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full font-bold ${
               activeStatusFilter === 'Flagged' ? 'bg-amber-900 text-amber-200' : 'bg-amber-950 text-amber-300'
             }`}>
               {statusCounts.Flagged}
@@ -630,7 +630,7 @@ export const AuditHistoryTimeline: React.FC<AuditHistoryTimelineProps> = ({
           >
             <Hourglass className="w-3.5 h-3.5 text-cyan-400" />
             <span>Pending</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
+            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full font-bold ${
               activeStatusFilter === 'Pending' ? 'bg-cyan-900 text-cyan-200' : 'bg-cyan-950 text-cyan-300'
             }`}>
               {statusCounts.Pending}

@@ -363,7 +363,7 @@ export const NationalHubRiskMap: React.FC<NationalHubRiskMapProps> = ({
             }`}
           >
             <span>All Hubs</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-800 font-mono">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 font-mono">
               {computedHubs.length}
             </span>
           </button>
@@ -377,7 +377,7 @@ export const NationalHubRiskMap: React.FC<NationalHubRiskMapProps> = ({
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Compliance-Certified</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-950 text-emerald-300 font-mono">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 font-mono">
               {certifiedCount}
             </span>
           </button>
@@ -391,7 +391,7 @@ export const NationalHubRiskMap: React.FC<NationalHubRiskMapProps> = ({
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>High-Risk Hubs</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-950 text-rose-300 font-mono">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-950 text-rose-300 font-mono">
               {highRiskCount}
             </span>
           </button>

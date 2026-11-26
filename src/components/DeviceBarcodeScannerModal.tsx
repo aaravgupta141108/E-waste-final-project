@@ -40,12 +40,12 @@ interface DeviceBarcodeScannerModalProps {
 const SAMPLE_DEVICE_BARCODES = [
   {
     label: 'Apple iPhone 13 (Retail Box & Chassis Sticker)',
-    raw: 'S/N: F2LZD043MD6R IMEI: 864920048192837 MODEL: A2633 iPhone 13 128GB Midnight',
+    raw: 'S/N: F2LZD043MD6R IMEI: 864920048192839 MODEL: A2633 iPhone 13 128GB Midnight',
     category: 'Smartphone' as DeviceCategory,
     brand: 'Apple',
     model: 'iPhone 13 128GB',
     serial: 'F2LZD043MD6R',
-    imei: '864920048192837',
+    imei: '864920048192839',
     weight: 0.174
   },
   {
@@ -518,7 +518,7 @@ export const DeviceBarcodeScannerModal: React.FC<DeviceBarcodeScannerModalProps>
                     <span className="font-bold text-white text-[11px] group-hover:text-emerald-400 transition">
                       {sample.brand} {sample.model}
                     </span>
-                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-slate-900 text-slate-400">
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-400">
                       {sample.category}
                     </span>
                   </div>

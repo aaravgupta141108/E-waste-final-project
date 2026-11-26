@@ -47,7 +47,8 @@ import {
   deleteOfflineDeviceLog,
   OfflineDeviceRecord
 } from '../utils/offlineDb';
-import { generateValidImei } from '../utils/imeiUtils';
+import { ImeiDeviceLookupCard } from '../components/ImeiDeviceLookupCard';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 interface CollectionConsoleViewProps {
   devices: DeviceItem[];
@@ -64,12 +65,23 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
   onBulkImportDevices,
   onOpenQrModal
 }) => {
+  useScrollToTop();
   const [activeSubTab, setActiveSubTab] = useState<'intake' | 'cv_sorter' | 'wipe_station' | 'dispatch_geo' | 'bulk_import' | 'field_offline'>('intake');
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>(devices[0]?.id || '');
 
   // Tracking QR modal state
   const [trackingQrDevice, setTrackingQrDevice] = useState<DeviceItem | null>(null);
   const [copiedLabelText, setCopiedLabelText] = useState(false);
+
+  // In-app toast notification & confirm purge state (iFrame-safe replacement for alert/confirm)
+  const [consoleToast, setConsoleToast] = useState<{ message: string; tone: 'success' | 'warning' } | null>(null);
+  const [confirmPurgeOffline, setConfirmPurgeOffline] = useState(false);
+  const showConsoleToast = (message: string, tone: 'success' | 'warning' = 'success') => {
+    setConsoleToast({ message, tone });
+    setTimeout(() => {
+      setConsoleToast((prev) => (prev?.message === message ? null : prev));
+    }, 5500);
+  };
 
   // Bulk Data Intake mode: 'csv_upload' | 'batch_form' | 'csv_text'
   const [bulkMode, setBulkMode] = useState<'csv_upload' | 'batch_form' | 'csv_text'>('csv_upload');
@@ -137,7 +149,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
   const [fieldBrand, setFieldBrand] = useState('Samsung');
   const [fieldModel, setFieldModel] = useState('Galaxy M31 Enterprise');
   const [fieldSerial, setFieldSerial] = useState(`SN-${Date.now().toString().slice(-6)}`);
-  const [fieldImei, setFieldImei] = useState('864920048192837');
+  const [fieldImei, setFieldImei] = useState('864920048192839');
   const [fieldWeight, setFieldWeight] = useState('0.19');
   const [fieldCondition, setFieldCondition] = useState<DeviceCondition>('working');
   const [fieldCitizenName, setFieldCitizenName] = useState('Field Camp Consignor');
@@ -190,7 +202,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
         engineerName: currentUser.name,
         notes: fieldNotes
       });
-      alert(`[OFFLINE SAVED] Consignment stored in IndexedDB. Will sync automatically once online.`);
+      showConsoleToast('Consignment stored offline in IndexedDB. It will sync automatically once online.', 'warning');
     } else {
       onBulkImportDevices([{
         category: fieldCategory,
@@ -205,7 +217,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
         hubLocation: currentUser.organization,
         notes: fieldNotes
       }]);
-      alert(`Consignment onboarded and synchronized directly to central registry!`);
+      showConsoleToast('Consignment onboarded and synchronized directly to central registry!');
     }
 
     setIsFieldIntakeModalOpen(false);
@@ -232,7 +244,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
       onBulkImportDevices(itemsToImport);
       await clearAllOfflineDeviceLogs();
       await loadPendingLogs();
-      alert(`Synced ${itemsToImport.length} buffered consignments to the national registry!`);
+      showConsoleToast(`Synced ${itemsToImport.length} buffered consignments to the national registry!`);
     } finally {
       setIsSyncing(false);
     }
@@ -255,16 +267,6 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
     estimatedWeightKg: number;
     suggestedScrapValue: number;
     suggestedBuybackValue: number;
-  } | null>(null);
-
-  // Sanchar Saathi IMEI State
-  const [imeiInput, setImeiInput] = useState('864920048192837');
-  const [imeiChecking, setImeiChecking] = useState(false);
-  const [imeiResult, setImeiResult] = useState<{
-    status: 'CLEAN & GENUINE' | 'BLACKLISTED / STOLEN' | 'DUPLICATE IMEI';
-    model: string;
-    ceirStatus: string;
-    actionRequired: string;
   } | null>(null);
 
   // Data Wipe Form State
@@ -318,32 +320,6 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
     }, 1200);
   };
 
-  // Run Sanchar Saathi CEIR check
-  const handleCheckImei = () => {
-    if (!imeiInput) return;
-    setImeiChecking(true);
-    setImeiResult(null);
-
-    setTimeout(() => {
-      setImeiChecking(false);
-      if (imeiInput.endsWith('999') || imeiInput.includes('7731')) {
-        setImeiResult({
-          status: 'BLACKLISTED / STOLEN',
-          model: 'Apple iPhone 11',
-          ceirStatus: 'Reported on Sanchar Saathi CEIR portal as stolen in Delhi Police FIR #8821/2026',
-          actionRequired: 'MANDATORY HOLD: Confiscate device into evidence locker and notify local police station.'
-        });
-      } else {
-        setImeiResult({
-          status: 'CLEAN & GENUINE',
-          model: 'Samsung Galaxy Series Mobile Device',
-          ceirStatus: 'GSMA TAC registered; No lost/stolen notices in National CEIR database.',
-          actionRequired: 'Approved for intake and NIST data erasure pipeline.'
-        });
-      }
-    }, 800);
-  };
-
   // Submit NIST Wipe
   const handleExecuteWipe = () => {
     if (!selectedDevice) return;
@@ -368,7 +344,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
     };
 
     onUpdateDeviceStatus(selectedDevice.id, 'WIPE_VERIFIED', { wipeRecord: wipeData });
-    alert('NIST SP 800-88 Data Sanitization verified! Device is now ready for Payout & Dispatch.');
+    showConsoleToast('NIST SP 800-88 Data Sanitization verified! Device is now ready for Payout & Dispatch.');
   };
 
   // Submit Payout & transition to Live Geotagged Scale Dispatch
@@ -378,7 +354,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
       payoutTxnRef: txnRefInput,
       payoutSentAt: new Date().toLocaleString()
     });
-    alert(`₹${selectedDevice.payoutAmount} remitted to citizen via ${payoutMethod}! Switching to Live Geotagged Scale Dispatch stage.`);
+    showConsoleToast(`₹${selectedDevice.payoutAmount} remitted to citizen via ${payoutMethod}. Switched to Geotagged Scale Dispatch.`);
     setActiveSubTab('dispatch_geo');
   };
 
@@ -395,7 +371,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
 
   const handleDispatchDevice = () => {
     if (!gpsCaptured) {
-      alert('Statutory Rule: Geotagged scale verification is mandatory prior to dispatch.');
+      showConsoleToast('Statutory Rule: Acquire live GPS geotag verification prior to dispatch.', 'warning');
       return;
     }
 
@@ -403,7 +379,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
       batchId: dispatchBatchId,
       intakeWeightKg: parseFloat(dispatchWeight) || selectedDevice.intakeWeightKg
     });
-    alert(`Device assigned to outgoing transit lot ${dispatchBatchId} for CPCB authorized factory demanufacturing!`);
+    showConsoleToast(`Device assigned to outgoing transit lot ${dispatchBatchId} for CPCB authorized factory demanufacturing.`);
   };
 
   // Open Tracking QR generator for an item
@@ -574,7 +550,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
   const handleCommitUploadedCsv = () => {
     if (parsedUploadedRows.length === 0) return;
     onBulkImportDevices(parsedUploadedRows);
-    alert(`Successfully onboarded and registered ${parsedUploadedRows.length} e-waste units from CSV!`);
+    showConsoleToast(`Successfully onboarded and registered ${parsedUploadedRows.length} e-waste units from CSV!`);
     setParsedUploadedRows([]);
     setUploadedFileName(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -611,7 +587,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
 
   const handleCommitBatchForm = () => {
     if (batchFormRows.length === 0) {
-      alert('Batch form contains zero rows.');
+      showConsoleToast('Batch form contains zero rows. Add at least one device row.', 'warning');
       return;
     }
 
@@ -637,7 +613,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
     }));
 
     onBulkImportDevices(items);
-    alert(`Successfully registered ${items.length} units from batch form intake!`);
+    showConsoleToast(`Successfully registered ${items.length} units from batch form intake!`);
     setActiveSubTab('intake');
   };
 
@@ -646,7 +622,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
     parseRawCsvText(csvContent);
     const lines = csvContent.trim().split('\n');
     if (lines.length < 2) {
-      alert('CSV must contain a header and at least one data row.');
+      showConsoleToast('CSV must contain a header and at least one data row.', 'warning');
       return;
     }
 
@@ -679,7 +655,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
     }
 
     onBulkImportDevices(items);
-    alert(`Successfully parsed and onboarded ${items.length} bulk enterprise IT assets into national registry!`);
+    showConsoleToast(`Successfully parsed and onboarded ${items.length} bulk enterprise IT assets into national registry!`);
     setActiveSubTab('intake');
   };
 
@@ -775,6 +751,35 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
         </div>
       </div>
 
+      {/* In-App Toast Notification Banner */}
+      {consoleToast && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs animate-in fade-in ${
+            consoleToast.tone === 'warning'
+              ? 'bg-amber-950/70 border-amber-500/40 text-amber-200'
+              : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {consoleToast.tone === 'warning' ? (
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            )}
+            <span className="font-medium">{consoleToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setConsoleToast(null)}
+            className="text-slate-400 hover:text-white p-1"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Sub Tabs */}
       <div className="flex border-b border-slate-800 overflow-x-auto no-scrollbar" role="tablist" aria-label="Collection console subtabs">
         <button
@@ -803,7 +808,7 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
           <Database className="w-4 h-4" />
           <span>Field Offline Hub</span>
           {pendingOfflineLogs.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-amber-500 text-slate-950 font-extrabold">
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-amber-500 text-slate-950 font-extrabold">
               {pendingOfflineLogs.length}
             </span>
           )}
@@ -931,103 +936,15 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
             ))}
           </div>
 
-          {/* Sanchar Saathi & Triage Form */}
-          <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  <span>Statutory Sanchar Saathi (CEIR) Verification</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Official DoT portal check to block stolen, blacklisted, or cloned mobile hardware before payout.
-                </p>
-              </div>
-
-              {selectedDevice && (
-                <button
-                  type="button"
-                  onClick={() => handleGenerateTrackingQr(selectedDevice)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 transition shrink-0"
-                  title="Create printable tracking QR label for this unit"
-                >
-                  <QrCode className="w-3.5 h-3.5" />
-                  <span>Generate Tracking QR</span>
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={imeiInput}
-                onChange={(e) => setImeiInput(e.target.value)}
-                placeholder="Enter 15-digit IMEI number"
-                className="flex-1 min-w-[200px] bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-500"
-              />
-              <button
-                type="button"
-                onClick={() => setImeiInput(generateValidImei(selectedDevice?.brand || 'Samsung'))}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5"
-                title="Generate an authentic 15-digit IMEI with valid Luhn checksum"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Generate Unique</span>
-              </button>
-              <button
-                onClick={handleCheckImei}
-                disabled={imeiChecking}
-                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-xs font-semibold text-white transition flex items-center gap-1.5"
-              >
-                {imeiChecking ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Search className="w-3.5 h-3.5" />
-                )}
-                <span>Check CEIR</span>
-              </button>
-            </div>
-
-            {imeiResult && (
-              <div
-                className={`p-4 rounded-xl border space-y-2 animate-in fade-in ${
-                  imeiResult.status.includes('BLACKLISTED')
-                    ? 'bg-rose-950/30 border-rose-600/50 text-rose-300'
-                    : 'bg-emerald-950/30 border-emerald-600/50 text-emerald-300'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                    {imeiResult.status.includes('BLACKLISTED') ? (
-                      <AlertTriangle className="w-4 h-4 text-rose-400" />
-                    ) : (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    )}
-                    {imeiResult.status}
-                  </span>
-                  <span className="text-[10px] font-mono bg-slate-900/80 px-2 py-0.5 rounded text-white">
-                    {imeiResult.model}
-                  </span>
-                </div>
-                <p className="text-xs">{imeiResult.ceirStatus}</p>
-                <div className="pt-2 border-t border-slate-800/80 text-[11px] font-medium">
-                  {imeiResult.actionRequired}
-                </div>
-
-                {imeiResult.status.includes('BLACKLISTED') && selectedDevice && (
-                  <button
-                    onClick={() =>
-                      onUpdateDeviceStatus(selectedDevice.id, 'HOLD', {
-                        holdReason: 'Sanchar Saathi CEIR Blacklist: Reported Stolen/Blocked'
-                      })
-                    }
-                    className="mt-2 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs text-white font-bold transition"
-                  >
-                    Move Device to HOLD Lockdown
-                  </button>
-                )}
-              </div>
-            )}
+          {/* Statutory Sanchar Saathi & Complete Device Dossier Terminal */}
+          <div className="lg:col-span-7 space-y-4">
+            <ImeiDeviceLookupCard
+              devices={devices}
+              initialImei={selectedDevice?.imei || selectedDevice?.serialNumber}
+              onOpenDeviceDetail={(dev) => setSelectedDeviceId(dev.id)}
+              title="Statutory Sanchar Saathi (CEIR) & Complete Device Dossier"
+              subtitle="Official DoT CEIR query terminal. Search any 15-digit IMEI or select from pre-recorded cases across all regulatory states (Clean, Blacklisted/Stolen FIR, Weight Discrepancy, Hazmat Swollen Cell, Energy Cascade, Solar PV, Enterprise NVMe, Cloned IMEI Fraud, Doorstep Intake, and Fleet GPS Transit)."
+            />
 
             {/* Quick action: Move to WIPING */}
             {selectedDevice && selectedDevice.status === 'DETAILS_CONFIRMED' && (
@@ -1942,18 +1859,39 @@ export const CollectionConsoleView: React.FC<CollectionConsoleViewProps> = ({
                 IndexedDB Local Queue ({pendingOfflineLogs.length})
               </span>
               {pendingOfflineLogs.length > 0 && (
-                <button
-                  onClick={async () => {
-                    if (confirm('Clear all locally buffered records without syncing?')) {
-                      await clearAllOfflineDeviceLogs();
-                      await loadPendingLogs();
-                    }
-                  }}
-                  className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Purge Local Buffer</span>
-                </button>
+                confirmPurgeOffline ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-rose-300">Confirm purge?</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await clearAllOfflineDeviceLogs();
+                        await loadPendingLogs();
+                        setConfirmPurgeOffline(false);
+                        showConsoleToast('Local IndexedDB offline buffer purged.', 'warning');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition"
+                    >
+                      Yes, Purge
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmPurgeOffline(false)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmPurgeOffline(true)}
+                    className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Purge Local Buffer</span>
+                  </button>
+                )
               )}
             </div>
 

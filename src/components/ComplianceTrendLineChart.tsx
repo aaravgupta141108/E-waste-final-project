@@ -741,7 +741,7 @@ export const ComplianceTrendLineChart: React.FC<ComplianceTrendLineChartProps> =
           >
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
             <span>Pass Trend</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-900/60 text-emerald-200">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-200">
               {metricsSummary.avgPassRate}%
             </span>
           </button>
@@ -757,7 +757,7 @@ export const ComplianceTrendLineChart: React.FC<ComplianceTrendLineChartProps> =
           >
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
             <span>Fail / Violations</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-rose-900/60 text-rose-200">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-900/60 text-rose-200">
               {metricsSummary.avgFailRate}%
             </span>
           </button>
@@ -773,7 +773,7 @@ export const ComplianceTrendLineChart: React.FC<ComplianceTrendLineChartProps> =
           >
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
             <span>Flagged / Quarantine</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-900/60 text-amber-200">
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-900/60 text-amber-200">
               {metricsSummary.avgFlaggedRate}%
             </span>
           </button>
@@ -895,7 +895,7 @@ export const ComplianceTrendLineChart: React.FC<ComplianceTrendLineChartProps> =
                 }`}
               >
                 <span>{d.monthShort} 26</span>
-                <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold ${
+                <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
                   d.passRatePct >= 90 ? 'bg-emerald-950 text-emerald-300' : 'bg-amber-950 text-amber-300'
                 }`}>
                   {d.passRatePct}%

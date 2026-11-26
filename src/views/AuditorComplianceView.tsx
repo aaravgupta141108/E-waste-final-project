@@ -68,6 +68,7 @@ import { BulkManifestQrModal } from '../components/BulkManifestQrModal';
 import { AuditPassFailTrendChart } from '../components/AuditPassFailTrendChart';
 import { AuditHistoryTimeline, ComplianceEventStatus } from '../components/AuditHistoryTimeline';
 import { ComplianceTrendLineChart } from '../components/ComplianceTrendLineChart';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 export interface DeviceLifecycleEvent {
   id: string;
@@ -106,10 +107,11 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
   onClearAllFlags,
   onBatchUpdateStatus,
   reminders = [],
-  onAddReminder = () => {},
-  onDeleteReminder = () => {},
-  onTriggerPushNotification = () => {}
+  onAddReminder,
+  onDeleteReminder,
+  onTriggerPushNotification
 }) => {
+  useScrollToTop();
   const [activeTab, setActiveTab] = useState<'scorecard' | 'national_map' | 'audit_history' | 'imei_terminal' | 'compliance_logs' | 'history' | 'calendar' | 'cpcb_targets' | 'heatmap' | 'audit_trail' | 'recycler_directory'>('scorecard');
   const [searchLog, setSearchLog] = useState('');
   const [showSubmissionModal, setShowSubmissionModal] = useState(false);
@@ -508,7 +510,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
           cryptographicHash: `sha256:3a${cleanId}90412849cf884f1a90c428`,
           blockAnchor: `BLK #${51225 + (cleanId.charCodeAt(cleanId.length - 1) || 9) * 17}`,
           status: 'VERIFIED IMMUTABLE',
-          details: `IMEI ${device.imei || '864920048192837'} validated against national lost/stolen database. Status: CLEAN & GENUINE. Approved for EPR compliance cascade.`
+          details: `IMEI ${device.imei || '864920048192839'} validated against national lost/stolen database. Status: CLEAN & GENUINE. Approved for EPR compliance cascade.`
         });
       }
 
@@ -796,7 +798,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
             >
               <QrCode className="w-3.5 h-3.5 text-white" />
               <span>Bulk Manifest QR</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-950 text-purple-200 border border-purple-800 font-bold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-800 font-bold">
                 Rule 19
               </span>
             </button>
@@ -817,7 +819,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Export Audit Report</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-950 text-purple-200 border border-purple-800 font-bold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-800 font-bold">
                 CPCB Form-6
               </span>
             </button>
@@ -829,7 +831,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Signed Device List (PDF)</span>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-200 border border-emerald-800 font-bold">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-800 font-bold">
                 Filing
               </span>
             </button>
@@ -883,7 +885,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
         >
           <ShieldCheck className="w-4 h-4" />
           <span>Auditor Scorecard &amp; Registry</span>
-          <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+          <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
             activeTab === 'scorecard' ? 'bg-white/20 text-white' : 'bg-slate-800 text-purple-300'
           }`}>
             {devices.length}
@@ -900,7 +902,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
         >
           <MapPin className="w-4 h-4" />
           <span>National Hub Risk Map</span>
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold font-mono">
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold font-mono">
             High-Risk vs Certified
           </span>
         </button>
@@ -915,7 +917,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
         >
           <Building2 className="w-4 h-4" />
           <span>Annual Audit History</span>
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold font-mono">
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold font-mono">
             10 State Hubs
           </span>
         </button>
@@ -942,7 +944,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
         >
           <Lock className="w-4 h-4" />
           <span>Compliance Logs</span>
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold font-mono">
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold font-mono">
             {lifecycleEvents.length} Events
           </span>
         </button>
@@ -969,7 +971,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
         >
           <Calendar className="w-4 h-4" />
           <span>Deadline Calendar</span>
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">
             Alert
           </span>
         </button>
@@ -1382,7 +1384,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
                       }`}
                     >
                       <span>{st.label}</span>
-                      <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
                         isActive ? 'bg-white/20 text-white font-bold' : 'bg-slate-800 text-slate-400'
                       }`}>
                         {st.count}
@@ -1659,7 +1661,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
                         <span>Statutory Status</span>
                         <ArrowUpDown className="w-3 h-3 text-purple-400" />
                         {deviceSortField.startsWith('status') && (
-                          <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800 lowercase">
+                          <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800 lowercase">
                             {deviceSortField === 'status_wipe_verified_first'
                               ? 'wipe 1st'
                               : deviceSortField === 'status_ready_dispatch_first'
@@ -2166,7 +2168,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
                                 )}
                               </button>
                             </div>
-                            <span className="inline-flex items-center gap-1 text-[9px] font-mono text-emerald-400 bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-800/60 mt-1 font-bold">
+                            <span className="inline-flex items-center gap-1 text-[9px] font-mono text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/60 mt-1 font-bold">
                               <CheckCircle2 className="w-2.5 h-2.5" />
                               <span>{log.status}</span>
                             </span>
@@ -2268,7 +2270,7 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
                   >
                     <IconComponent className="w-3.5 h-3.5" />
                     <span>{f.label}</span>
-                    <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
+                    <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full font-bold ${
                       isSelected ? 'bg-black/30 text-white' : 'bg-slate-950 text-slate-400'
                     }`}>
                       {f.count}
@@ -2313,9 +2315,9 @@ export const AuditorComplianceView: React.FC<AuditorComplianceViewProps> = ({
       {activeTab === 'calendar' && (
         <ComplianceCalendar
           reminders={reminders}
-          onAddReminder={onAddReminder}
-          onDeleteReminder={onDeleteReminder}
-          onTriggerPushNotification={onTriggerPushNotification}
+          onAddReminder={(rem) => onAddReminder?.(rem)}
+          onDeleteReminder={(id) => onDeleteReminder?.(id)}
+          onTriggerPushNotification={(rem) => onTriggerPushNotification?.(rem)}
         />
       )}
 

@@ -41,6 +41,7 @@ import {
 } from 'recharts';
 import { NATIONAL_STATS } from '../data/mockData';
 import { DeviceItem, UserProfile } from '../types';
+import { useScrollToTop } from '../utils/scrollUtils';
 
 interface CarbonImpactViewProps {
   currentUser: UserProfile;
@@ -48,6 +49,7 @@ interface CarbonImpactViewProps {
 }
 
 export const CarbonImpactView: React.FC<CarbonImpactViewProps> = ({ currentUser, devices }) => {
+  useScrollToTop();
   const [viewLevel, setViewLevel] = useState<'national' | 'state'>('national');
   const [selectedState, setSelectedState] = useState<string>('Uttar Pradesh');
   const [showReportModal, setShowReportModal] = useState(false);

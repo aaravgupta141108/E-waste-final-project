@@ -30,6 +30,7 @@ import { ThreeCanvas } from '../components/ThreeCanvas';
 import { DEMO_USERS } from '../data/mockData';
 import { Role, UserProfile } from '../types';
 import { findStoredUser, getSavedCitizensList, saveUserData } from '../utils/userStorage';
+import { forceScrollToTop, useScrollToTop } from '../utils/scrollUtils';
 
 interface LoginViewProps {
   onLogin: (role: Role, customUser?: UserProfile, asNewUser?: boolean) => void;
@@ -37,6 +38,7 @@ interface LoginViewProps {
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
+  useScrollToTop();
   const [activeTab, setActiveTab] = useState<'officer' | 'citizen' | 'persona'>('officer');
 
   // Officer Login State
@@ -151,6 +153,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
     if (highPrivilegeRoles.includes(matchedOfficer.role)) {
       triggerBiometricAuth(matchedOfficer.role, matchedOfficer.user);
     } else {
+      forceScrollToTop();
       onLogin(matchedOfficer.role, matchedOfficer.user, false);
     }
   };
@@ -164,6 +167,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
 
   // Handle New or Returning Citizen Login
   const handleNewCitizenLogin = () => {
+    forceScrollToTop();
     // Check if the user already exists in persistent storage with the same mobile or name
     const existing = findStoredUser(newCitizenMobile) || findStoredUser(newCitizenName);
     if (existing) {
@@ -201,6 +205,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
 
   // Handle Demo Citizen Login (existing records)
   const handleDemoCitizenLogin = () => {
+    forceScrollToTop();
     const existingDemo = findStoredUser(DEMO_USERS.citizen.mobile) || findStoredUser(DEMO_USERS.citizen.name);
     onLogin('citizen', existingDemo ? existingDemo.user : DEMO_USERS.citizen, false);
   };
@@ -241,6 +246,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
         setBiometricPhase('verified');
         setTimeout(() => {
           setBiometricModalOpen(false);
+          forceScrollToTop();
           onLogin(role, userProfile || DEMO_USERS[role], false);
         }, 900);
       }, 1500);
@@ -651,6 +657,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                             onClick={() => {
                               setNewCitizenName(user.name);
                               setNewCitizenMobile(user.mobile);
+                              forceScrollToTop();
                               onLogin('citizen', user, deviceCount === 0);
                             }}
                             className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 text-[11px] text-slate-300 hover:text-white transition flex items-center gap-1.5 font-mono"
@@ -755,7 +762,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                       <span className="text-xs font-bold text-white group-hover:text-emerald-300">
                         New Citizen Consignor
                       </span>
-                      <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700">
                         0 Devices (Clean Slate)
                       </span>
                     </div>
@@ -781,7 +788,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                       <span className="text-xs font-bold text-white group-hover:text-teal-300">
                         Citizen / Consignor (Demo)
                       </span>
-                      <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-slate-900 text-slate-300 border border-slate-800">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-800">
                         Ananya Sharma • 3 Devices
                       </span>
                     </div>
@@ -804,6 +811,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                       if (isHighPrivilege) {
                         triggerBiometricAuth(item.role, item.user);
                       } else {
+                        forceScrollToTop();
                         onLogin(item.role, item.user, false);
                       }
                     }}
@@ -818,7 +826,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
                           <span className="text-xs font-bold text-white group-hover:text-amber-300">
                             {item.title}
                           </span>
-                          <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-amber-950/80 text-amber-300 border border-amber-800/60">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-800/60">
                             ID: {item.id}
                           </span>
                         </div>
@@ -970,33 +978,35 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
     </main>
 
     {/* Official Government of India Statutory Portal Footer */}
-    <footer className="w-full border-t border-slate-800/80 bg-slate-950 mt-12">
-      <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 space-y-8 text-xs text-slate-400">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-          <div className="md:col-span-5 space-y-3">
+    <footer className="w-full border-t border-slate-800/80 bg-slate-950 mt-12 overflow-hidden">
+      <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20 space-y-8 text-xs text-slate-400">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Column 1: Authority & Certifications */}
+          <div className="md:col-span-2 lg:col-span-5 space-y-3.5 min-w-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold shrink-0">
                 <Leaf className="w-4 h-4 text-emerald-400" />
               </div>
-              <span className="font-bold text-white text-sm tracking-tight">
+              <span className="font-bold text-white text-sm tracking-tight leading-snug">
                 BHARAT E-WASTE GOVERNANCE PORTAL
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed max-w-md">
+            <p className="text-[11px] text-slate-400 leading-relaxed max-w-lg">
               An authoritative digital initiative under the Ministry of Environment, Forest &amp; Climate Change (MoEFCC) and Central Pollution Control Board (CPCB) for statutory e-waste tracking, NIST-certified data erasure, and circular secondary material recovery.
             </p>
             <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-slate-400 pt-1">
-              <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800">CPCB Reg: B-29016/(EPR)/18/WM-III</span>
-              <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800">ISO 14001:2015</span>
-              <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800">NIST SP 800-88 R2</span>
+              <span className="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 whitespace-nowrap">CPCB Reg: B-29016/(EPR)/18/WM-III</span>
+              <span className="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 whitespace-nowrap">ISO 14001:2015</span>
+              <span className="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 whitespace-nowrap">NIST SP 800-88 R2</span>
             </div>
           </div>
 
-          <div className="md:col-span-3 space-y-2 text-[11px]">
+          {/* Column 2: Statutory Links */}
+          <div className="space-y-2.5 text-[11px] min-w-0 lg:col-span-3">
             <span className="font-bold text-slate-200 block text-xs uppercase tracking-wider font-mono">
               Statutory Links &amp; Gazettes
             </span>
-            <ul className="space-y-1.5 text-slate-400">
+            <ul className="space-y-2 text-slate-400">
               <li><span className="hover:text-emerald-400 transition cursor-pointer">CPCB National EPR Portal</span></li>
               <li><span className="hover:text-emerald-400 transition cursor-pointer">Sanchar Saathi (DoT / CEIR Gateway)</span></li>
               <li><span className="hover:text-emerald-400 transition cursor-pointer">E-Waste (Management) Rules 2022</span></li>
@@ -1006,27 +1016,30 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
             </ul>
           </div>
 
-          <div className="md:col-span-4 space-y-2.5 text-[11px]">
+          {/* Column 3: Grievance Redressal & Emergency Hazmat */}
+          <div className="space-y-3 text-[11px] min-w-0 lg:col-span-4">
             <span className="font-bold text-slate-200 block text-xs uppercase tracking-wider font-mono">
               Citizen Grievance &amp; National Helpdesk
             </span>
-            <p className="text-slate-300">
-              Toll-Free National Helpline: <strong className="text-white font-mono text-xs">1800-11-EWASTE (392783)</strong>
-            </p>
-            <p className="text-slate-300">
-              Official Grievance Email: <strong className="text-emerald-400 font-mono">grievance@ewaste.gov.in</strong>
-            </p>
-            <p className="text-slate-500 text-[10px] leading-relaxed pt-1">
+            <div className="space-y-1.5 text-slate-300">
+              <p>
+                Toll-Free National Helpline: <strong className="text-white font-mono text-xs">1800-11-EWASTE (392783)</strong>
+              </p>
+              <p>
+                Official Grievance Email: <strong className="text-emerald-400 font-mono">grievance@ewaste.gov.in</strong>
+              </p>
+            </div>
+            <p className="text-slate-500 text-[10px] leading-relaxed">
               Statutory Grievance Redressal Officer: CPCB Parivesh Bhawan, East Arjun Nagar, Delhi 110032. Operating hours: Monday to Saturday 09:00 - 18:00 IST.
             </p>
-            <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[10px] text-slate-400 flex items-center justify-between">
-              <span>Emergency Hazmat Spill / Battery Puncture:</span>
-              <strong className="text-rose-400 font-mono">Call 112 / 1077</strong>
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
+              <span className="text-slate-400">Emergency Hazmat Spill / Battery Puncture:</span>
+              <strong className="text-rose-400 font-mono text-xs font-bold whitespace-nowrap">Call 112 / 1077</strong>
             </div>
           </div>
         </div>
 
-        <div className="pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] font-mono text-slate-500">
+        <div className="pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] font-mono text-slate-500 text-center sm:text-left">
           <span>© 2026 Bharat E-Waste Hub • Ministry of Environment, Forest &amp; Climate Change (MoEFCC), Govt. of India.</span>
           <span>Designed &amp; Hosted on National NIC Cloud Infrastructure • SHA-256 Merkle Ledger Anchored</span>
         </div>

@@ -502,7 +502,7 @@ export const AnnualAuditHistoryTable: React.FC<AnnualAuditHistoryTableProps> = (
                             )}
                           </button>
                         </div>
-                        <span className="text-[9px] font-mono text-emerald-400 bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-800/60 inline-block mt-0.5 font-bold">
+                        <span className="text-[9px] font-mono text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/60 inline-block mt-0.5 font-bold">
                           CPCB PARIVESH SEALED
                         </span>
                       </td>

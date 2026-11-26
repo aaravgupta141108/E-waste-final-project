@@ -5,6 +5,7 @@ import { NotificationCenter } from './components/NotificationCenter';
 import { PrakritiAssistant } from './components/PrakritiAssistant';
 import { QRCodeModal } from './components/QRCodeModal';
 import { StatutoryVerificationModal } from './components/StatutoryVerificationModal';
+import { ImeiGlobalLookupModal } from './components/ImeiGlobalLookupModal';
 import { LiveChat } from './components/LiveChat';
 import { LoginView } from './views/LoginView';
 import { CitizenPortalView } from './views/CitizenPortalView';
@@ -20,12 +21,22 @@ import { DEMO_USERS, MOCK_DEVICES, SYSTEM_ALERTS, INITIAL_COMPLIANCE_REMINDERS }
 import { ComplianceDeadlineReminder, DeviceItem, OperatorIntervention, Role, SystemAlert, UserProfile } from './types';
 import { findStoredUser, saveUserData } from './utils/userStorage';
 import { ensureDeviceImeis } from './utils/imeiUtils';
+import { forceScrollToTop } from './utils/scrollUtils';
 
 export default function App() {
   // Launch login page first by default
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [currentRole, setCurrentRole] = useState<Role>('citizen');
   const [activeTab, setActiveTab] = useState<string>('dashboard');
+
+  // Universal scroll reset: ensure viewport is anchored strictly at the top on every login, tab switch, and role change
+  React.useLayoutEffect(() => {
+    forceScrollToTop();
+  }, [isLoggedIn, activeTab, currentRole]);
+
+  React.useEffect(() => {
+    forceScrollToTop();
+  }, [isLoggedIn, activeTab, currentRole]);
 
   // Core Data State
   const [devices, setDevices] = useState<DeviceItem[]>(() => ensureDeviceImeis(MOCK_DEVICES));
@@ -50,6 +61,8 @@ export default function App() {
   // Modals & Drawers State
   const [isStatutoryModalOpen, setIsStatutoryModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [isImeiModalOpen, setIsImeiModalOpen] = useState(false);
+  const [targetImeiForModal, setTargetImeiForModal] = useState<string | undefined>(undefined);
   const [targetQrDeviceId, setTargetQrDeviceId] = useState<string | null>(null);
   const [isAssistantModalOpen, setIsAssistantModalOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -61,6 +74,11 @@ export default function App() {
     setIsQrModalOpen(true);
   };
 
+  const handleOpenImeiModal = (imei?: string) => {
+    setTargetImeiForModal(imei);
+    setIsImeiModalOpen(true);
+  };
+
   const handleOpenChat = (caseId?: string) => {
     setTargetChatCaseId(caseId || null);
     setIsChatOpen(true);
@@ -69,35 +87,6 @@ export default function App() {
   // User and Auth State
   const [currentUser, setCurrentUser] = useState<UserProfile>(DEMO_USERS.citizen);
   const [isNewUser, setIsNewUser] = useState<boolean>(false);
-
-  // Role Switcher
-  const handleRoleChange = (newRole: Role) => {
-    setCurrentRole(newRole);
-    setCurrentUser(DEMO_USERS[newRole]);
-    setIsNewUser(false);
-    setActiveTab('dashboard');
-  };
-
-  // Switch to clean New Citizen with 0 devices
-  const handleSwitchToNewCitizen = (customName?: string) => {
-    const newUser: UserProfile = {
-      id: `USR-NEW-${Date.now().toString().slice(-4)}`,
-      name: customName || 'New Citizen Consignor',
-      email: 'citizen.new@ewaste.gov.in',
-      mobile: '+91 98000 12345',
-      role: 'citizen',
-      organization: 'Individual Citizen Network',
-      avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
-      state: 'Delhi NCR',
-      city: 'New Delhi',
-      pincode: '110001',
-      upiId: ''
-    };
-    setCurrentRole('citizen');
-    setCurrentUser(newUser);
-    setIsNewUser(true);
-    setActiveTab('dashboard');
-  };
 
   // Login handler with support for custom new or returning user profile
   const handleLogin = (role: Role, customUser?: UserProfile, asNewUser: boolean = false) => {
@@ -129,6 +118,7 @@ export default function App() {
     }
     setIsLoggedIn(true);
     setActiveTab('dashboard');
+    forceScrollToTop();
   };
 
   // Automatically persist user profile & device changes for citizen consignors
@@ -141,6 +131,7 @@ export default function App() {
   // Logout handler
   const handleLogout = () => {
     setIsLoggedIn(false);
+    forceScrollToTop();
   };
 
   // Device state mutations
@@ -556,8 +547,6 @@ export default function App() {
       {/* Navigation Header */}
       <Navbar
         currentRole={currentRole}
-        onRoleChange={handleRoleChange}
-        onSwitchToNewCitizen={handleSwitchToNewCitizen}
         currentUser={currentUser}
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -566,6 +555,7 @@ export default function App() {
         onOpenAssistantModal={() => setIsAssistantModalOpen(true)}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenChat={() => handleOpenChat()}
+        onOpenImeiModal={() => handleOpenImeiModal()}
         onLogout={handleLogout}
         unreadAlertCount={unreadAlertCount}
         onSyncOfflineDevice={handleSyncOfflineDevice}
@@ -608,8 +598,12 @@ export default function App() {
                     devices={visibleDevices}
                     onRegisterDevice={handleRegisterDevice}
                     onConfirmDetails={handleConfirmDetails}
-                    onUpdatePaymentPreference={(upiId) => {
-                      currentUser.upiId = upiId;
+                    onUpdatePaymentPreference={(upiId, bankAccount) => {
+                      setCurrentUser((prev) => ({
+                        ...prev,
+                        upiId,
+                        ...(bankAccount ? { bankAccount } : {})
+                      }));
                     }}
                     onAcknowledgePayment={handleAcknowledgePayment}
                     onOpenQrModal={handleOpenQrModal}
@@ -666,7 +660,12 @@ export default function App() {
           <TrackingFleetGISView
             devices={devices}
             onSelectDevice={(dId) => {
-              setActiveTab('dashboard');
+              const target = devices.find((d) => d.id === dId);
+              if (target?.imei || target?.serialNumber) {
+                handleOpenImeiModal(target.imei || target.serialNumber);
+              } else {
+                setActiveTab('dashboard');
+              }
             }}
           />
         )}
@@ -710,6 +709,19 @@ export default function App() {
       <StatutoryVerificationModal
         isOpen={isStatutoryModalOpen}
         onClose={() => setIsStatutoryModalOpen(false)}
+      />
+
+      <ImeiGlobalLookupModal
+        isOpen={isImeiModalOpen}
+        onClose={() => {
+          setIsImeiModalOpen(false);
+          setTargetImeiForModal(undefined);
+        }}
+        devices={devices}
+        initialImei={targetImeiForModal}
+        onOpenDeviceDetail={() => {
+          setActiveTab('dashboard');
+        }}
       />
 
       <QRCodeModal

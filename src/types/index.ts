@@ -106,7 +106,7 @@ export interface DeviceItem {
   serialNumber: string;
   imei?: string;
   uefiVersion?: string;
-  storageType?: 'NVMe SSD' | 'SATA SSD' | 'HDD' | 'eMMC' | 'Flash' | 'None';
+  storageType?: 'NVMe SSD' | 'SATA SSD' | 'HDD' | 'eMMC' | 'Flash' | 'UFS 2.2' | 'UFS 3.1' | 'UFS 4.0' | 'None';
   storageSizeGb?: number;
   batteryPresent: boolean;
   batteryHealth?: 'Good' | 'Degraded' | 'Swollen Hazard';

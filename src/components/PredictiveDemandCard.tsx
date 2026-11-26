@@ -179,7 +179,7 @@ export const PredictiveDemandCard: React.FC<{
             <div className="flex items-center gap-2">
               <h3 className="text-xs font-bold text-white font-sans flex items-center gap-1.5">
                 <span>Predictive Demand Hotspots</span>
-                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
                   NEXT 7 DAYS
                 </span>
               </h3>
